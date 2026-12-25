@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lean-palomar-badge"
+version = "0.1.0"
+description = "Zero-dependency CLI and GitHub Action for generating Palomar verification SVG badges, Shields.io endpoints, summary cards, and portfolio tables for Lean 4 repositories."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.9"
+authors = [
+    { name = "liuhua" },
+]
+keywords = ["lean4", "palomar", "badge", "svg", "shields", "formal-verification", "cli"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Documentation",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/liuhua3251/lean-palomar-badge"
+Repository = "https://github.com/liuhua3251/lean-palomar-badge"
+
+[project.scripts]
+lean-palomar-badge = "lean_palomar_badge.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

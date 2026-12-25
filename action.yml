@@ -1,0 +1,81 @@
+name: "Lean Palomar Badge"
+description: "Generate Palomar verification SVG badges and Shields.io endpoint JSON for Lean 4 repositories."
+
+inputs:
+  path:
+    description: "Path to the Palomar-style Lean 4 repository directory."
+    required: false
+    default: "."
+  kind:
+    description: "Badge kind: status, toolchain, axioms, or theorems."
+    required: false
+    default: "status"
+  style:
+    description: "Badge style: flat or flat-square."
+    required: false
+    default: "flat"
+  output:
+    description: "Output file path for the generated SVG badge or endpoint JSON."
+    required: false
+    default: "palomar-badge.svg"
+  endpoint-json:
+    description: "Emit Shields.io endpoint JSON instead of SVG (true/false)."
+    required: false
+    default: "false"
+  palomar-id:
+    description: "Optional Palomar registry ID."
+    required: false
+    default: ""
+
+outputs:
+  status:
+    description: "Computed verification status (verified, pending, or draft)."
+    value: ${{ steps.badge.outputs.status }}
+  theorem-count:
+    description: "Number of verified/declared theorems."
+    value: ${{ steps.badge.outputs.theorem-count }}
+  toolchain:
+    description: "Lean toolchain string from lean-toolchain."
+    value: ${{ steps.badge.outputs.toolchain }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run lean-palomar-badge
+      id: badge
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_KIND: ${{ inputs.kind }}
+        INPUT_STYLE: ${{ inputs.style }}
+        INPUT_OUTPUT: ${{ inputs.output }}
+        INPUT_ENDPOINT_JSON: ${{ inputs.endpoint-json }}
+        INPUT_PALOMAR_ID: ${{ inputs.palomar-id }}
+      run: |
+        set -euo pipefail
+        export PYTHONPATH="${ACTION_PATH}/src${PYTHONPATH:+:${PYTHONPATH}}"
+
+        INSPECT_ARGS=(inspect "${INPUT_PATH}" --format json)
+        BADGE_ARGS=(badge "${INPUT_PATH}" -o "${INPUT_OUTPUT}" --kind "${INPUT_KIND}" --style "${INPUT_STYLE}")
+
+        if [[ -n "${INPUT_PALOMAR_ID}" ]]; then
+          INSPECT_ARGS+=(--palomar-id "${INPUT_PALOMAR_ID}")
+          BADGE_ARGS+=(--palomar-id "${INPUT_PALOMAR_ID}")
+        fi
+
+        if [[ "${INPUT_ENDPOINT_JSON}" == "true" ]]; then
+          BADGE_ARGS+=(--endpoint-json)
+        fi
+
+        JSON_OUT="$(python3 -m lean_palomar_badge "${INSPECT_ARGS[@]}")"
+
+        python3 - "${JSON_OUT}" <<'PY' >> "${GITHUB_OUTPUT}"
+        import json, sys
+        data = json.loads(sys.argv[1])
+        print(f"status={data['status']}")
+        print(f"theorem-count={data['theorems_count']}")
+        print(f"toolchain={data.get('toolchain') or ''}")
+        PY
+
+        python3 -m lean_palomar_badge "${BADGE_ARGS[@]}"

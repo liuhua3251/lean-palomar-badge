@@ -1,0 +1,64 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            python-version: "3.9"
+          - os: ubuntu-latest
+            python-version: "3.12"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package
+        run: python -m pip install --no-deps .
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: CLI smoke tests
+        run: |
+          set -euo pipefail
+          lean-palomar-badge --help
+          lean-palomar-badge --version
+          TMPDIR="$(mktemp -d)"
+          REPO="${TMPDIR}/sample-formalization"
+          mkdir -p "${REPO}"
+          cat <<'EOF' > "${REPO}/formalization.yaml"
+          schema_version: "0.4"
+          title: "Sample Formalization"
+          palomar_id: "PLM-0001"
+          EOF
+          cat <<'EOF' > "${REPO}/comparator.json"
+          {"theorems": ["Sample.main"], "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"]}
+          EOF
+          printf 'leanprover/lean4:v4.35.0-rc2\n' > "${REPO}/lean-toolchain"
+          printf 'theorem main : True := trivial\n' > "${REPO}/Solution.lean"
+
+          lean-palomar-badge inspect "${REPO}" --format text
+          lean-palomar-badge inspect "${REPO}" --format json
+          lean-palomar-badge inspect "${REPO}" --format markdown
+          lean-palomar-badge badge "${REPO}" -o "${TMPDIR}/status.svg" --kind status --style flat
+          lean-palomar-badge badge "${REPO}" -o "${TMPDIR}/endpoint.json" --endpoint-json
+          lean-palomar-badge card "${REPO}" -o "${TMPDIR}/card.svg" --theme dark
+          lean-palomar-badge portfolio "${TMPDIR}" --format markdown
+          test -s "${TMPDIR}/status.svg"
+          test -s "${TMPDIR}/endpoint.json"
+          test -s "${TMPDIR}/card.svg"
+          rm -rf "${TMPDIR}"
